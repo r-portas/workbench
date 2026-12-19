@@ -27,6 +27,9 @@ Deploy config for hosting a Bun + TanStack Start app on Cloudflare Workers.
    });
    ```
 
+   - Remove any other deployment adapter, such as `nitro()`, and its import. It conflicts with the
+     Cloudflare plugin
+
 3. Add `wrangler.jsonc` at the project root
 
    ```jsonc
