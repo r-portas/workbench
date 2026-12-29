@@ -10,8 +10,8 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
-        # Only install the root workspace dependencies (oxfmt)
-        run: bun install --frozen-lockfile --filter workbench
+        # oxfmt sorts Tailwind classes, which needs each app's CSS imports installed
+        run: bun install --frozen-lockfile
       - name: Check formatting
         run: bun run fmt:check
 
