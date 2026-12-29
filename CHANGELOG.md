@@ -2,6 +2,10 @@
 
 > All notable changes are documented in this file
 
+## 2026-12-24
+
+- `content/guides`: Compile to a single executable with Bun AOT in the Docker hosting guide
+
 ## 2026-11-09
 
 - `dotfiles`: Track shell aliases, starting with an ssh→ghostty wrapper

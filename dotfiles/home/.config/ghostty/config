@@ -1,6 +1,8 @@
 # Run `ghostty +show-config --default --docs` to see all available options
 # https://ghostty.org/docs/config
 
+copy-on-select = clipboard
+
 # TODO: Future
 # command = /opt/homebrew/bin/fish
 
