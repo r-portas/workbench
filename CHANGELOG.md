@@ -5,7 +5,7 @@
 ## 2026-12-31
 
 - `content/guides`: Add a Cloudflare Access guide, and update the other guides after building a
-  Cloudflare app
+  Cloudflare app ([#49](https://github.com/r-portas/workbench/pull/49))
 
 ## 2026-12-24
 
