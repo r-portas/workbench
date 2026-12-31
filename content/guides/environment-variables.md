@@ -66,6 +66,17 @@
 4. Add each variable to both the `.env`/`.env.local` file and the matching zod schema as it's
    introduced — a var with no schema field isn't validated and won't get type inference
 
+## On Cloudflare Workers
+
+`env.ts` works the same, but values in `.env` don't reach the deployed Worker, so server code reads
+them from bindings instead of `env.server.ts`:
+
+- List each variable or secret under `env` in `cloudflare.config.ts`, then read it with `env` from
+  `cloudflare:workers`. See the
+  [Cloudflare Workers guide](/guides/cloudflare-hosting#optional-secrets-and-variables)
+- `cf` doesn't load `.env` before reading `cloudflare.config.ts`. If the config needs a value from
+  it, call `loadEnvFile()` from `node:process` first, then parse `process.env` with zod there
+
 ## Verification
 
 - [ ] Run the dev server with a required var missing from `.env`/`.env.local` and confirm zod throws

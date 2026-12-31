@@ -43,7 +43,6 @@ plugin and the `cf` CLI (Wrangler's replacement).
        name: "<project-name>",
        entrypoint: "@tanstack/react-start/server-entry",
        compatibilityDate: "<today, YYYY-MM-DD>",
-       cache: { enabled: true },
        observability: { logs: { enabled: true, invocationLogs: true } },
      },
    });
@@ -52,7 +51,6 @@ plugin and the `cf` CLI (Wrangler's replacement).
    - `name` should match the Worker's name in the Cloudflare dashboard
    - `compatibilityDate` should be today's date. From `2026-08-04`, Node.js APIs are on by default,
      so `nodejs_compat` isn't needed
-   - `cache.enabled` makes Cloudflare check its cache before invoking the Worker (GET and HEAD only)
 
 4. Update the scripts in `package.json`
 
@@ -60,12 +58,15 @@ plugin and the `cf` CLI (Wrangler's replacement).
    {
      "scripts": {
        "dev": "cf dev",
-       "build": "cf build && ..."
+       "build": "cf build && bun check && oxlint .",
+       "deploy": "cf deploy",
+       "deploy:preview": "cf previews deploy"
      }
    }
    ```
 
-   - Both commands generate types in `.cloudflare/types`, so run type checks after `cf build`
+   - `cf dev` and `cf build` generate types in `.cloudflare/types`, so run type checks after
+     `cf build`
 
 5. Include the config and generated types in `tsconfig.json`
 
@@ -94,13 +95,16 @@ plugin and the `cf` CLI (Wrangler's replacement).
    - Create the project via the Cloudflare dashboard, importing the git repo
    - Under Settings > Build, replace the default Wrangler commands
 
-   | Setting         | Command                   |
-   | --------------- | ------------------------- |
-   | Deploy command  | `bunx cf deploy`          |
-   | Preview command | `bunx cf previews deploy` |
+   | Setting         | Command                  |
+   | --------------- | ------------------------ |
+   | Deploy command  | `bun run deploy`         |
+   | Preview command | `bun run deploy:preview` |
 
    Cloudflare then deploys every push to the production branch, and builds a preview for each pull
    request if preview builds are enabled.
+
+9. If the app is private, put a login in front of it with the
+   [Cloudflare Access guide](/guides/cloudflare-access)
 
 ## Optional: bindings and cron
 
@@ -138,8 +142,84 @@ export default {
 
 - Read bindings with `env` from `cloudflare:workers`, in server code only. They work in `bun dev`
   too, using local data
+- Create databases and buckets before the first deploy. `cf deploy` can create a missing one from
+  its `name`, but it can't choose where a bucket is stored. To use an existing database, pass its
+  `id` instead of `name`
+- For D1 with Drizzle, see the [Drizzle guide](/guides/drizzle#cloudflare-d1)
 - To test the cron handler, start the dev server and open
   `/cdn-cgi/local/scheduled?cron=*/15+*+*+*+*`
+
+## Optional: Workers Cache
+
+For a public site, let Cloudflare answer GET and HEAD requests from its cache before invoking the
+Worker:
+
+```ts
+worker: {
+  // ...
+  cache: { enabled: true },
+},
+```
+
+- Leave it off for private apps, because it can cache pages meant for one person
+- Responses are cached per their `Cache-Control` header. A 200 with none can still be cached, so set
+  `Cache-Control` explicitly on dynamic SSR pages, and use `private` for anything specific to a user
+
+## Optional: separate data for previews
+
+Previews use the same bindings as the live app unless you choose others, so a pull request could
+change real data. Pass a function to `defineConfig` to pick by environment:
+
+```ts
+import { loadEnvFile } from "node:process";
+
+import { bindings, defineConfig } from "cf/config";
+import { z } from "zod";
+
+// `cf` doesn't load .env before reading this file
+loadEnvFile();
+
+const env = z
+  .object({ PRODUCTION_DATABASE_ID: z.uuid(), PREVIEW_DATABASE_ID: z.uuid() })
+  .parse(process.env);
+
+export default defineConfig(({ isPreview }) => ({
+  worker: {
+    // ...
+    env: {
+      DB: bindings.d1({ id: isPreview ? env.PREVIEW_DATABASE_ID : env.PRODUCTION_DATABASE_ID }),
+    },
+  },
+}));
+```
+
+- These IDs aren't secret, so they can go in the committed `.env`
+- Parsing them stops the build when one is missing, instead of letting the deploy create a new
+  database
+
+## Optional: secrets and variables
+
+Values in `.env` aren't sent to the deployed Worker. List what it needs under `env`:
+
+```ts
+env: {
+  API_URL: bindings.text("https://api.example.com"),
+  API_KEY: bindings.secret(),
+},
+```
+
+Set the secret's value once. Later deploys keep it:
+
+```sh
+printf %s "$API_KEY" | bunx cf workers secrets update API_KEY --worker <project-name> --type secret_text
+```
+
+- A deploy fails while a listed secret isn't set, including the first deploy of a new Worker. Set
+  the secret, then retry
+- For local dev, put it in the git-ignored `.env.local`
+- Previews have their own secrets, which `cf` can't set. In the dashboard, open the Worker's
+  **Settings > Variables and secrets** and switch from **Production** to **Previews Base**. Only
+  previews created afterwards get them
 
 ## Verification
 
@@ -151,22 +231,21 @@ export default {
 ## Gotchas
 
 - **Don't use `bun --bun` with Vite or `cf`.** `cloudflare.config.ts` can't load on Bun until it
-  supports [`module.registerHooks`](https://github.com/oven-sh/bun/issues/50349). The dev server
+  supports [`module.registerHooks`](https://github.com/oven-sh/bun/issues/50349) and
+  [`cf` stops refusing to run on it](https://github.com/cloudflare/cf/issues/252). The dev server
   also fails with `ECONNREFUSED` because of
   [Bun's built-in `undici`](https://github.com/oven-sh/bun/issues/50395)
 - **Don't use Nitro for Workers.** Its Cloudflare dev server loads React twice, so components that
   use hooks fail to server-render in dev. Seen with Nitro 3 and `env-runner` 0.3.15
 - **Pull request builds fail with the default commands.** They run Wrangler, which doesn't read
-  `cloudflare.config.ts`
-- **Preview URLs are public by default.** Put Cloudflare Access in front of them, and the
-  `workers.dev` URL, if the app is private
+  `cloudflare.config.ts`. A preview that already exists keeps its own copy of the commands, so
+  change them there too, with `bunx cf builds previews edit`
+- **Preview URLs are public by default.** Put [Cloudflare Access](/guides/cloudflare-access) in
+  front of them, and the `workers.dev` URL, if the app is private
 - **D1 migrations hit production by default.** `cf d1 migrations apply` needs `--local` for local
   runs. It takes the database ID, not its name
 - **`cf` can't export a D1 database.** Use `wrangler d1 export` for backups until
   [this is added](https://github.com/cloudflare/cf/issues/199)
-- With `cache` enabled, responses are cached per their `Cache-Control` header. A 200 with none can
-  still be cached, so set `Cache-Control` explicitly on dynamic SSR pages, and use `private` for
-  anything specific to a user
 
 ## Migrating from Wrangler
 

@@ -2,6 +2,11 @@
 
 > All notable changes are documented in this file
 
+## 2026-12-31
+
+- `content/guides`: Add a Cloudflare Access guide, and update the other guides after building a
+  Cloudflare app
+
 ## 2026-12-24
 
 - `content/guides`: Compile to a single executable with Bun AOT in the Docker hosting guide
