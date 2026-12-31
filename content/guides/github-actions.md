@@ -66,6 +66,8 @@ Bun and Actions dependencies current.
 
 ## Gotchas
 
+- Projects that use `cf` need Node.js 22.19 or later as well as Bun. `ubuntu-latest` already
+  includes a recent enough version, so there's no Node.js setup step
 - `bun test --pass-with-no-tests` avoids a failing build on repos that don't have tests yet
 
 ## References

@@ -86,6 +86,8 @@ Configures TypeScript 7 in a Bun project.
    }
    ```
 
+   - On Cloudflare Workers, also add `cloudflare.config.ts` and `.cloudflare/types` to `include`,
+     see the [Cloudflare Workers guide](/guides/cloudflare-hosting)
    - Pair it with oxlint's `typescript/consistent-type-imports` rule, which enforces `import type`
      without the bundling hazard `verbatimModuleSyntax` carries
 
@@ -108,6 +110,9 @@ Configures TypeScript 7 in a Bun project.
      }
    }
    ```
+
+   - On Cloudflare Workers, use `cf build` instead of `bun --bun vite build`. It also generates the
+     binding types, so it has to run before `bun check`
 
 ## Verification
 

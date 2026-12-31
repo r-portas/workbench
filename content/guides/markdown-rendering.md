@@ -127,14 +127,14 @@ highlighting.
    import { z } from "zod";
 
    export const listPostsFn = createServerFn().handler(async () => {
-     const files = await readdir("../posts");
+     const files = await readdir("./posts");
      return files.map((file) => file.replace(/\.md$/, ""));
    });
 
    export const getPostFn = createServerFn()
      .validator(z.string())
      .handler(async ({ data: slug }) => {
-       const text = await readFile(`../posts/${slug}.md`, "utf-8");
+       const text = await readFile(`./posts/${slug}.md`, "utf-8");
        return parseMarkdown(text);
      });
    ```

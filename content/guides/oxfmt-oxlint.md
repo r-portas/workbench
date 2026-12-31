@@ -53,6 +53,12 @@ with near-instant runtimes.
        // Not needed for React 17+
        "react/react-in-jsx-scope": "off",
      },
+     "settings": {
+       "jsdoc": {
+         // Allow TSDoc's `@remarks`
+         "tagNamePreference": { "remarks": "remarks" },
+       },
+     },
    }
    ```
 
@@ -74,6 +80,8 @@ with near-instant runtimes.
 
    - Run `oxlint` as part of `build` (or CI) rather than a separate script, so a lint failure blocks
      the build the same way a type error would
+   - On Cloudflare Workers, replace `bun --bun vite build` with `cf build`, see the
+     [Cloudflare Workers guide](/guides/cloudflare-hosting)
 
 5. Wire into Zed
    - Install the `oxc` extension and route formatting through the `oxfmt` language server
@@ -107,6 +115,7 @@ with near-instant runtimes.
 
 ## Gotchas
 
+- The `jsdoc` plugin rejects TSDoc's `@remarks` tag as invalid, unless `tagNamePreference` lists it
 - oxlint plugins are opt-in — forgetting to list `react` in `plugins` silently disables all React
   rules instead of erroring
 - `sortTailwindcss.stylesheet` must point to a real CSS file with `@import "tailwindcss"` (or
